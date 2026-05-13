@@ -1,15 +1,5 @@
 Define physc()=
 Prgm
-Local known,sgn,retv,bcoef,disc
-Local v,v0,a,t,x,x0,dx,force,m,mu,normalf,th,g
-Local work,ke,pe,power,dt,y,k,amp,om,phi
-Local p,impulse,p0,p1,v1,v2,m1,m2,vc
-Local r,radb,length,inertia,icm,d,tau,al,om0,theta,theta0
-Local gravc,massb,fg,ug,vesc,etot
-Local ft,fx,vt,ut,t1,t2,x1,x2,u,tmp
-Local mm1,mm2,mm3,xx1,xx2,xx3,pp,ki,ui,kf,uf
-Local at,vmax,amax,frq,musk,muk
-
 g:=9.8
 gravc:=6.674*10^(-11)
 pp:=acos(-1)

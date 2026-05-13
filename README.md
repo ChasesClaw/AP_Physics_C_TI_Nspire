@@ -13,8 +13,11 @@ Two files:
 2. Create a new document → add a Calculator page.
 3. `Menu → Functions & Programs → Program Editor → New…`
 4. Name it `physc`, Type = Program, Library Access = None.
-5. Replace the auto-generated body with the contents of `physc_chained_solver.ti.txt`.
-6. `Menu → Check Syntax & Store`.
+5. **Important:** the editor pre-fills `Define physc()=`, `Prgm`, and `EndPrgm`. The file `physc_chained_solver.ti.txt` already contains those wrappers, so you have to **clear the editor first** or you'll have them twice and get a syntax error.
+   - Click anywhere in the program area.
+   - `Ctrl+A` (Select All) → `Delete`. The editor will be completely empty.
+   - Paste the full contents of `physc_chained_solver.ti.txt`.
+6. `Menu → Check Syntax & Store` (or `Ctrl+B`).
 7. From a Calculator page, run with:
 
 ```

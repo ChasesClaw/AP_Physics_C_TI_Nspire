@@ -1,29 +1,33 @@
 Define physc()=
 Prgm
-Local known,sgn
+Local known,sgn,retv,bcoef,disc
 Local v,v0,a,t,x,x0,dx,force,m,mu,normalf,th,g
 Local work,ke,pe,power,dt,y,k,amp,om,phi
 Local p,impulse,p0,p1,v1,v2,m1,m2,vc
 Local r,radb,length,inertia,icm,d,tau,al,om0,theta,theta0
-Local gravc,massb,fg,ug,vesc
-Local ft,fx,vt,t1,t2,x1,x2,u,tmp
+Local gravc,massb,fg,ug,vesc,etot
+Local ft,fx,vt,ut,t1,t2,x1,x2,u,tmp
+Local mm1,mm2,mm3,xx1,xx2,xx3,pp,ki,ui,kf,uf
+Local at,vmax,amax,frq,musk,muk
+
 g:=9.8
+gravc:=6.674*10^(-11)
+pp:=acos(-1)
 
 Lbl START
 ClrIO
-Disp "AP PHYSICS C MECH"
-Disp "Chained Solver v1"
-Disp "Use SI units."
-Disp "Angles use radians."
-Menu "Choose unit/target",
+Disp "AP PHYS C MECH v2"
+Disp "Chained Solver"
+Disp "SI units, radians"
+Menu "Choose area",
 "Kinematics",KIN,
 "Forces/Newton",FORCE,
-"Work Energy Power",ENERGY,
+"Energy/Work/Power",ENERGY,
 "Momentum/Systems",MOM,
 "Rotation/Circular",ROT,
-"Oscillations",OSC,
-"Gravitation",GRAV,
-"Time Functions",TIMEF,
+"Oscillations/SHM",OSC,
+"Gravitation/Orbits",GRAV,
+"Calculus tools",CALC,
 "Quit",DONE
 
 Lbl KIN
@@ -31,7 +35,7 @@ ClrIO
 Menu "Kinematics target",
 "v final",KINV,
 "x final",KINX,
-"a acceleration",KINA,
+"a accel",KINA,
 "t time",KINT,
 "projectile",PROJ,
 "Back",START
@@ -40,196 +44,156 @@ Lbl KINV
 ClrIO
 Menu "Find final v",
 "v=v0+a*t",KINV1,
-"v^2=v0^2+2a dx",KINV2,
+"v^2=v0^2+2a*dx",KINV2,
 "from energy",KINV3,
+"from impulse",KINV4,
+"from int a(t)dt",KINV5,
 "Back",KIN
 
 Lbl KINV1
 ClrIO
-Disp "Base eq:"
-Disp "v=v0+a*t"
+Disp "Base: v=v0+a*t"
 Request "v0",v0
-Request "Know a? 1 yes, 0 no",known
+Request "Know a? 1=yes",known
 If known=1 Then
  Request "a",a
 Else
- Disp "Missing acceleration a."
- Menu "Find a from",
- "Fnet=m*a",GETA_F_KV1,
- "incline",GETA_INC_KV1,
- "given directly",GETA_DIR_KV1,
- "Back",KINV
+ retv:=1
+ Goto GETA
 EndIf
 Lbl KINV1_GO
 Request "t",t
-Disp "Substitute:"
-Disp "v=v0+a*t"
 v:=v0+a*t
-Disp "v="
+Disp "v=v0+a*t ="
 Disp v
 Goto KIN
 
-Lbl GETA_F_KV1
-ClrIO
-Disp "Fnet=m*a"
-Disp "a=Fnet/m"
-Request "Fnet",force
-Request "m",m
-a:=force/m
-Disp "a="
-Disp a
-Goto KINV1_GO
-
-Lbl GETA_INC_KV1
-ClrIO
-Disp "Incline down-slope:"
-Disp "a=g(sin(th)-mu cos(th))"
-Request "theta radians",th
-Request "mu",mu
-a:=g*(sin(th)-mu*cos(th))
-Disp "a="
-Disp a
-Goto KINV1_GO
-
-Lbl GETA_DIR_KV1
-Request "a",a
-Goto KINV1_GO
-
 Lbl KINV2
 ClrIO
-Disp "Base eq:"
-Disp "v^2=v0^2+2*a*(x-x0)"
-Disp "v=+/-sqrt(v0^2+2a dx)"
+Disp "Base: v^2=v0^2+2a(x-x0)"
 Request "v0",v0
 Request "x0",x0
 Request "x",x
-Request "Know a? 1 yes, 0 no",known
+Request "Know a? 1=yes",known
 If known=1 Then
  Request "a",a
 Else
- Disp "Missing acceleration a."
- Menu "Find a from",
- "Fnet=m*a",GETA_F_KV2,
- "incline",GETA_INC_KV2,
- "given directly",GETA_DIR_KV2,
- "Back",KINV
+ retv:=2
+ Goto GETA
 EndIf
 Lbl KINV2_GO
 Request "sign 1=+, -1=-",sgn
 dx:=x-x0
-Disp "dx=x-x0"
-Disp dx
-Disp "v=sign*sqrt(v0^2+2a dx)"
 v:=sgn*sqrt(v0^2+2*a*dx)
-Disp "v="
+Disp "dx="
+Disp dx
+Disp "v=sign*sqrt(v0^2+2a*dx) ="
 Disp v
 Goto KIN
 
-Lbl GETA_F_KV2
-ClrIO
-Disp "Fnet=m*a"
-Disp "a=Fnet/m"
-Request "Fnet",force
-Request "m",m
-a:=force/m
-Disp "a="
-Disp a
-Goto KINV2_GO
-
-Lbl GETA_INC_KV2
-ClrIO
-Disp "Incline down-slope:"
-Disp "a=g(sin(th)-mu cos(th))"
-Request "theta radians",th
-Request "mu",mu
-a:=g*(sin(th)-mu*cos(th))
-Disp "a="
-Disp a
-Goto KINV2_GO
-
-Lbl GETA_DIR_KV2
-Request "a",a
-Goto KINV2_GO
-
 Lbl KINV3
 ClrIO
-Disp "Energy route:"
-Disp "Kf+Uf=Ki+Ui+Wnc"
-Disp ".5*m*v^2=Ki+Ui+Wnc-Uf"
+Disp "Energy: Kf+Uf=Ki+Ui+Wnc"
+Disp ".5*m*vf^2=Ki+Ui+Wnc-Uf"
 Request "m",m
-Request "Ki",ke
-Request "Ui",pe
+Request "Ki",ki
+Request "Ui",ui
 Request "W nonconservative",work
-Request "Uf",y
+Request "Uf",uf
 Request "sign 1=+, -1=-",sgn
-Disp "v=sign*sqrt(2*(Ki+Ui+Wnc-Uf)/m)"
-v:=sgn*sqrt(2*(ke+pe+work-y)/m)
-Disp "v="
+v:=sgn*sqrt(2*(ki+ui+work-uf)/m)
+Disp "v=+/-sqrt(2*(Eavail)/m) ="
+Disp v
+Goto KIN
+
+Lbl KINV4
+ClrIO
+Disp "J=dp -> vf=v0+J/m"
+Request "m",m
+Request "v0",v0
+Request "Know J? 1=yes, 0=F*dt",known
+If known=1 Then
+ Request "J",impulse
+Else
+ Request "Favg",force
+ Request "dt",dt
+ impulse:=force*dt
+ Disp "J=Favg*dt ="
+ Disp impulse
+EndIf
+v:=v0+impulse/m
+Disp "vf=v0+J/m ="
+Disp v
+Goto KIN
+
+Lbl KINV5
+ClrIO
+Disp "dv=integral a(u)du"
+Disp "use variable u"
+Request "m for ref (any)",m
+Request "v0",v0
+Request "a(u)",ft
+Request "t start",t1
+Request "t end",t2
+tmp:=nInt(ft,u,t1,t2)
+v:=v0+tmp
+Disp "delta v ="
+Disp tmp
+Disp "vf=v0+dv ="
 Disp v
 Goto KIN
 
 Lbl KINX
 ClrIO
-Menu "Find position",
-"x=x0+v0*t+.5*a*t^2",KINX1,
+Menu "Find position x",
+"x=x0+v0t+.5at^2",KINX1,
 "x=x0+((v+v0)/2)t",KINX2,
+"x=x0+int v(t)dt",KINX3,
 "Back",KIN
 
 Lbl KINX1
 ClrIO
-Disp "Base eq:"
-Disp "x=x0+v0*t+.5*a*t^2"
+Disp "Base: x=x0+v0t+.5at^2"
 Request "x0",x0
 Request "v0",v0
 Request "t",t
-Request "Know a? 1 yes, 0 no",known
+Request "Know a? 1=yes",known
 If known=1 Then
  Request "a",a
 Else
- Disp "Missing acceleration a."
- Menu "Find a from",
- "Fnet=m*a",GETA_F_KX1,
- "incline",GETA_INC_KX1,
- "given directly",GETA_DIR_KX1,
- "Back",KIN
+ retv:=3
+ Goto GETA
 EndIf
 Lbl KINX1_GO
 x:=x0+v0*t+.5*a*t^2
-Disp "x=x0+v0*t+.5*a*t^2"
-Disp "x="
+Disp "x=x0+v0t+.5at^2 ="
 Disp x
 Goto KIN
 
-Lbl GETA_F_KX1
-Request "Fnet",force
-Request "m",m
-Disp "a=Fnet/m"
-a:=force/m
-Disp a
-Goto KINX1_GO
-
-Lbl GETA_INC_KX1
-Request "theta radians",th
-Request "mu",mu
-Disp "a=g(sin(th)-mu cos(th))"
-a:=g*(sin(th)-mu*cos(th))
-Disp a
-Goto KINX1_GO
-
-Lbl GETA_DIR_KX1
-Request "a",a
-Goto KINX1_GO
-
 Lbl KINX2
 ClrIO
-Disp "Base eq:"
-Disp "x=x0+((v+v0)/2)*t"
+Disp "Base: x=x0+((v+v0)/2)t"
 Request "x0",x0
 Request "v0",v0
 Request "v",v
 Request "t",t
 x:=x0+((v+v0)/2)*t
-Disp "x="
+Disp "x ="
+Disp x
+Goto KIN
+
+Lbl KINX3
+ClrIO
+Disp "x=x0+int v(u)du, u=time"
+Request "x0",x0
+Request "v(u)",vt
+Request "t start",t1
+Request "t end",t2
+tmp:=nInt(vt,u,t1,t2)
+x:=x0+tmp
+Disp "dx ="
+Disp tmp
+Disp "x ="
 Disp x
 Goto KIN
 
@@ -240,15 +204,18 @@ Menu "Find acceleration",
 "a=(v^2-v0^2)/(2dx)",KINA2,
 "a=Fnet/m",KINA3,
 "incline",KINA4,
-"centripetal",KINA5,
+"centripetal v^2/r",KINA5,
+"centripetal w^2*r",KINA6,
+"a_t=r*alpha",KINA7,
+"a from dv/dt",KINA8,
 "Back",KIN
 
 Lbl KINA1
 Request "v",v
 Request "v0",v0
 Request "t",t
-Disp "a=(v-v0)/t"
 a:=(v-v0)/t
+Disp "a=(v-v0)/t ="
 Disp a
 Goto KIN
 
@@ -258,44 +225,58 @@ Request "v0",v0
 Request "x0",x0
 Request "x",x
 dx:=x-x0
-Disp "a=(v^2-v0^2)/(2dx)"
 a:=(v^2-v0^2)/(2*dx)
+Disp "a=(v^2-v0^2)/(2dx) ="
 Disp a
 Goto KIN
 
 Lbl KINA3
 Request "Fnet",force
 Request "m",m
-Disp "a=Fnet/m"
 a:=force/m
+Disp "a=Fnet/m ="
 Disp a
 Goto KIN
 
 Lbl KINA4
-Request "theta radians",th
+Request "theta rad",th
 Request "mu",mu
-Disp "a=g(sin(th)-mu cos(th))"
 a:=g*(sin(th)-mu*cos(th))
+Disp "a=g(sin-mu*cos) ="
 Disp a
 Goto KIN
 
 Lbl KINA5
-Menu "centripetal a",
-"v^2/r",KINA5A,
-"omega^2*r",KINA5B,
-"Back",KINA
-Lbl KINA5A
 Request "v",v
 Request "r",r
 a:=v^2/r
-Disp "a_c=v^2/r"
+Disp "a_c=v^2/r ="
 Disp a
 Goto KIN
-Lbl KINA5B
+
+Lbl KINA6
 Request "omega",om
 Request "r",r
 a:=om^2*r
-Disp "a_c=omega^2*r"
+Disp "a_c=om^2*r ="
+Disp a
+Goto KIN
+
+Lbl KINA7
+Request "r",r
+Request "alpha",al
+a:=r*al
+Disp "a_t=r*alpha ="
+Disp a
+Goto KIN
+
+Lbl KINA8
+Disp "v(u) and t -> a"
+Request "v(u)",vt
+Request "t",t1
+tmp:=d(vt,u)
+a:=tmp|u=t1
+Disp "dv/du at t ="
 Disp a
 Goto KIN
 
@@ -303,37 +284,66 @@ Lbl KINT
 ClrIO
 Menu "Find time",
 "t=(v-v0)/a",KINT1,
-"from x eq quadratic",KINT2,
+"quadratic in x eq",KINT2,
 "period circular",KINT3,
+"period spring",KINT4,
+"period pendulum",KINT5,
 "Back",KIN
+
 Lbl KINT1
 Request "v",v
 Request "v0",v0
-Request "a",a
+Request "Know a? 1=yes",known
+If known=1 Then
+ Request "a",a
+Else
+ retv:=5
+ Goto GETA
+EndIf
+Lbl KINT1_GO
 t:=(v-v0)/a
-Disp "t=(v-v0)/a"
+Disp "t=(v-v0)/a ="
 Disp t
 Goto KIN
+
 Lbl KINT2
-Disp "Solve manually on CAS:"
-Disp "x=x0+v0*t+.5*a*t^2"
-Disp "Program gives coefficients."
+Disp ".5a*t^2+v0*t+(x0-x)=0"
 Request "x0",x0
 Request "x",x
 Request "v0",v0
-Request "a",a
-Disp ".5*a*t^2+v0*t+(x0-x)=0"
-Disp ".5a, v0, x0-x:"
-Disp .5*a
-Disp v0
-Disp x0-x
-Disp "Use solve(above,t)."
+Request "Know a? 1=yes",known
+If known=1 Then
+ Request "a",a
+Else
+ retv:=6
+ Goto GETA
+EndIf
+Lbl KINT2_GO
+tmp:=solve(.5*a*t^2+v0*t+(x0-x)=0,t)
+Disp "Solutions for t:"
+Disp tmp
 Goto KIN
+
 Lbl KINT3
 Request "r",r
 Request "v",v
-t:=2*acos(-1)*r/v
-Disp "T=2*pi*r/v"
+t:=2*pp*r/v
+Disp "T=2pi*r/v ="
+Disp t
+Goto KIN
+
+Lbl KINT4
+Request "m",m
+Request "k",k
+t:=2*pp*sqrt(m/k)
+Disp "T=2pi*sqrt(m/k) ="
+Disp t
+Goto KIN
+
+Lbl KINT5
+Request "L pendulum length",length
+t:=2*pp*sqrt(length/g)
+Disp "T=2pi*sqrt(L/g) ="
 Disp t
 Goto KIN
 
@@ -343,36 +353,83 @@ Menu "Projectile",
 "range level ground",PROJ1,
 "max height",PROJ2,
 "time of flight level",PROJ3,
-"components",PROJ4,
+"components v0",PROJ4,
+"y(t) trajectory",PROJ5,
+"x(t) trajectory",PROJ6,
+"y vs x trajectory",PROJ7,
+"hit ground from h",PROJ8,
 "Back",KIN
+
 Lbl PROJ1
 Request "v0",v0
-Request "theta radians",th
-Disp "R=v0^2*sin(2th)/g"
+Request "theta rad",th
 x:=v0^2*sin(2*th)/g
+Disp "R=v0^2*sin(2th)/g ="
 Disp x
 Goto KIN
+
 Lbl PROJ2
 Request "v0",v0
-Request "theta radians",th
-Disp "H=(v0 sin th)^2/(2g)"
+Request "theta rad",th
 y:=(v0*sin(th))^2/(2*g)
+Disp "H=(v0*sin)^2/(2g) ="
 Disp y
 Goto KIN
+
 Lbl PROJ3
 Request "v0",v0
-Request "theta radians",th
-Disp "T=2v0 sin(th)/g"
+Request "theta rad",th
 t:=2*v0*sin(th)/g
+Disp "T=2*v0*sin/g ="
 Disp t
 Goto KIN
+
 Lbl PROJ4
 Request "v",v
-Request "theta radians",th
-Disp "vx=v cos(th)"
+Request "theta rad",th
+Disp "vx=v*cos ="
 Disp v*cos(th)
-Disp "vy=v sin(th)"
+Disp "vy=v*sin ="
 Disp v*sin(th)
+Goto KIN
+
+Lbl PROJ5
+Request "v0",v0
+Request "theta rad",th
+Request "y0",y
+Request "t",t
+tmp:=y+v0*sin(th)*t-.5*g*t^2
+Disp "y(t)=y0+v0sin*t-.5g*t^2 ="
+Disp tmp
+Goto KIN
+
+Lbl PROJ6
+Request "v0",v0
+Request "theta rad",th
+Request "x0",x0
+Request "t",t
+tmp:=x0+v0*cos(th)*t
+Disp "x(t)=x0+v0cos*t ="
+Disp tmp
+Goto KIN
+
+Lbl PROJ7
+Request "v0",v0
+Request "theta rad",th
+Request "x",x
+tmp:=x*tan(th)-g*x^2/(2*(v0*cos(th))^2)
+Disp "y=x*tan-g*x^2/(2(v0cos)^2)"
+Disp tmp
+Goto KIN
+
+Lbl PROJ8
+Disp "Launched at h, lands at 0"
+Request "v0",v0
+Request "theta rad",th
+Request "h start height",y
+tmp:=solve(y+v0*sin(th)*t-.5*g*t^2=0,t)
+Disp "t hit: "
+Disp tmp
 Goto KIN
 
 Lbl FORCE
@@ -381,148 +438,359 @@ Menu "Forces/Newton",
 "Fnet",FORF,
 "normal force",FORN,
 "friction",FORFR,
-"incline a",FORINC,
-"spring force",FORSPR,
-"drag terminal",FORDRAG,
+"incline acceleration",FORINC,
+"spring F=-kx",FORSPR,
+"Atwood machines",FORATW,
+"banking curves",FORBNK,
+"loop top/bottom",FORLOOP,
+"drag terminal v",FORDRAG,
 "Back",START
 
 Lbl FORF
-Menu "Fnet route",
+Menu "Fnet from...",
 "m*a",FORF1,
-"centripetal m v^2/r",FORF2,
+"centripetal mv^2/r",FORF2,
 "sum components",FORF3,
+"dp/dt",FORF4,
 "Back",FORCE
+
 Lbl FORF1
 Request "m",m
 Request "a",a
 force:=m*a
-Disp "Fnet=m*a"
+Disp "Fnet=m*a ="
 Disp force
 Goto FORCE
+
 Lbl FORF2
 Request "m",m
 Request "v",v
 Request "r",r
 force:=m*v^2/r
-Disp "Fc=m*v^2/r"
+Disp "Fc=m*v^2/r ="
 Disp force
 Goto FORCE
+
 Lbl FORF3
-Request "sum positive forces",p1
-Request "sum negative forces",p0
+Request "sum positive Fs",p1
+Request "sum negative Fs",p0
 force:=p1-p0
-Disp "Fnet=sum+ - sum-"
+Disp "Fnet=sum+ - sum- ="
+Disp force
+Goto FORCE
+
+Lbl FORF4
+Disp "F=dp/dt, p(u)=m*v(u)"
+Request "p(u) momentum",ft
+Request "t",t1
+tmp:=d(ft,u)
+force:=tmp|u=t1
+Disp "F=dp/dt ="
 Disp force
 Goto FORCE
 
 Lbl FORN
 Menu "Normal force",
 "flat N=mg",FORN1,
-"incline N=mg cos(th)",FORN2,
+"incline N=mg*cos",FORN2,
 "with vertical accel",FORN3,
+"loop bottom",FORN4,
+"loop top",FORN5,
 "Back",FORCE
+
 Lbl FORN1
 Request "m",m
 normalf:=m*g
-Disp "N=m*g"
+Disp "N=m*g ="
 Disp normalf
 Goto FORCE
+
 Lbl FORN2
 Request "m",m
-Request "theta radians",th
+Request "theta rad",th
 normalf:=m*g*cos(th)
-Disp "N=m*g*cos(th)"
+Disp "N=m*g*cos ="
 Disp normalf
 Goto FORCE
+
 Lbl FORN3
 Disp "Up positive: N-mg=m*a"
 Request "m",m
 Request "a vertical",a
 normalf:=m*(g+a)
-Disp "N=m(g+a)"
+Disp "N=m(g+a) ="
+Disp normalf
+Goto FORCE
+
+Lbl FORN4
+Disp "Bottom: N-mg=m*v^2/r"
+Request "m",m
+Request "v",v
+Request "r",r
+normalf:=m*g+m*v^2/r
+Disp "N=mg+mv^2/r ="
+Disp normalf
+Goto FORCE
+
+Lbl FORN5
+Disp "Top: N+mg=m*v^2/r"
+Request "m",m
+Request "v",v
+Request "r",r
+normalf:=m*v^2/r-m*g
+Disp "N=mv^2/r-mg ="
 Disp normalf
 Goto FORCE
 
 Lbl FORFR
-Request "mu",mu
+Menu "Friction",
+"kinetic f=mu_k*N",FORFR1,
+"max static<=mu_s*N",FORFR2,
+"Back",FORCE
+
+Lbl FORFR1
+Request "mu_k",mu
 Request "N",normalf
 force:=mu*normalf
-Disp "friction=mu*N"
+Disp "f=mu_k*N ="
+Disp force
+Goto FORCE
+
+Lbl FORFR2
+Request "mu_s",mu
+Request "N",normalf
+force:=mu*normalf
+Disp "f_s,max=mu_s*N ="
 Disp force
 Goto FORCE
 
 Lbl FORINC
-Request "theta radians",th
-Request "mu",mu
+Disp "Down-slope, +x downhill"
+Request "theta rad",th
+Request "mu (0 if none)",mu
 a:=g*(sin(th)-mu*cos(th))
-Disp "a=g(sin(th)-mu cos(th))"
+Disp "a=g(sin-mu*cos) ="
 Disp a
 Goto FORCE
 
 Lbl FORSPR
 Request "k",k
-Request "x stretch/compress",x
+Request "x stretch",x
 force:=-k*x
-Disp "Hooke: F=-k*x"
+Disp "F=-k*x ="
 Disp force
 Goto FORCE
 
+Lbl FORATW
+Menu "Atwood",
+"simple 2 hanging",FATW1,
+"one on table flat",FATW2,
+"one on incline",FATW3,
+"Back",FORCE
+
+Lbl FATW1
+Disp "a=(m1-m2)g/(m1+m2)"
+Disp "T=2m1m2g/(m1+m2)"
+Request "m1 heavier",m1
+Request "m2 lighter",m2
+a:=(m1-m2)*g/(m1+m2)
+tmp:=2*m1*m2*g/(m1+m2)
+Disp "a ="
+Disp a
+Disp "Tension ="
+Disp tmp
+Goto FORCE
+
+Lbl FATW2
+Disp "m1 hangs, m2 on table"
+Disp "a=(m1-mu*m2)g/(m1+m2)"
+Request "m1 hanging",m1
+Request "m2 on table",m2
+Request "mu_k",mu
+a:=(m1-mu*m2)*g/(m1+m2)
+tmp:=m1*(g-a)
+Disp "a ="
+Disp a
+Disp "T=m1(g-a) ="
+Disp tmp
+Goto FORCE
+
+Lbl FATW3
+Disp "m1 hangs, m2 on incline"
+Disp "a=(m1-m2(sin+mu cos))g/(m1+m2)"
+Request "m1 hanging",m1
+Request "m2 on incline",m2
+Request "theta rad",th
+Request "mu_k",mu
+a:=(m1-m2*(sin(th)+mu*cos(th)))*g/(m1+m2)
+tmp:=m1*(g-a)
+Disp "a ="
+Disp a
+Disp "T=m1(g-a) ="
+Disp tmp
+Goto FORCE
+
+Lbl FORBNK
+Menu "Banking",
+"frictionless angle",FBNK1,
+"with friction max v",FBNK2,
+"with friction min v",FBNK3,
+"Back",FORCE
+
+Lbl FBNK1
+Disp "tan(th)=v^2/(r*g)"
+Request "v desired",v
+Request "r",r
+th:=arctan(v^2/(r*g))
+Disp "theta (rad) ="
+Disp th
+Goto FORCE
+
+Lbl FBNK2
+Disp "vmax^2=rg(sin+mu cos)/(cos-mu sin)"
+Request "r",r
+Request "theta rad",th
+Request "mu",mu
+v:=sqrt(r*g*(sin(th)+mu*cos(th))/(cos(th)-mu*sin(th)))
+Disp "vmax ="
+Disp v
+Goto FORCE
+
+Lbl FBNK3
+Disp "vmin^2=rg(sin-mu cos)/(cos+mu sin)"
+Request "r",r
+Request "theta rad",th
+Request "mu",mu
+tmp:=r*g*(sin(th)-mu*cos(th))/(cos(th)+mu*sin(th))
+If tmp<0 Then
+ Disp "No min, any low v ok"
+Else
+ v:=sqrt(tmp)
+ Disp "vmin ="
+ Disp v
+EndIf
+Goto FORCE
+
+Lbl FORLOOP
+Menu "Vertical loop",
+"min v at top g=v^2/r",FLP1,
+"N at bottom",FLP2,
+"N at top",FLP3,
+"Back",FORCE
+
+Lbl FLP1
+Disp "Min: g=v^2/r"
+Request "r",r
+v:=sqrt(g*r)
+Disp "v_min top ="
+Disp v
+Goto FORCE
+
+Lbl FLP2
+Request "m",m
+Request "v at bottom",v
+Request "r",r
+normalf:=m*g+m*v^2/r
+Disp "N_bot=mg+mv^2/r ="
+Disp normalf
+Goto FORCE
+
+Lbl FLP3
+Request "m",m
+Request "v at top",v
+Request "r",r
+normalf:=m*v^2/r-m*g
+Disp "N_top=mv^2/r-mg ="
+Disp normalf
+Goto FORCE
+
 Lbl FORDRAG
-Disp "Linear drag bv:"
-Disp "terminal when mg=bv"
+Menu "Drag",
+"linear bv terminal",FDR1,
+"quadratic cv^2 term",FDR2,
+"v(t) linear drag",FDR3,
+"Back",FORCE
+
+Lbl FDR1
+Disp "mg=bv -> vT=mg/b"
+Request "m",m
+Request "b drag coef",p0
+v:=m*g/p0
+Disp "v_term=mg/b ="
+Disp v
+Goto FORCE
+
+Lbl FDR2
+Disp "mg=c*v^2 -> vT=sqrt(mg/c)"
+Request "m",m
+Request "c drag coef",p0
+v:=sqrt(m*g/p0)
+Disp "v_term=sqrt(mg/c) ="
+Disp v
+Goto FORCE
+
+Lbl FDR3
+Disp "v(t)=vT(1-e^(-bt/m))"
+Disp "from rest, linear drag"
 Request "m",m
 Request "b",p0
-v:=m*g/p0
-Disp "vterm=mg/b"
+Request "t",t
+v:=(m*g/p0)*(1-exp(-p0*t/m))
+Disp "v ="
 Disp v
 Goto FORCE
 
 Lbl ENERGY
 ClrIO
-Menu "Work Energy Power",
-"W=F*d*cos(th)",ENW,
-"kinetic energy",ENK,
-"grav potential mgy",ENG,
-"spring potential",ENS,
+Menu "Energy/Work/Power",
+"W=F*d*cos",ENW,
+"K=.5mv^2 / solve v",ENK,
+"Ug=mgy",ENG,
+"Us=.5k*x^2",ENS,
 "power",ENP,
-"energy solve v",ENV,
+"Wnet=dK theorem",ENWNET,
+"energy conservation",ENCONS,
+"rolling K_total",ENROLL,
+"W from int F(x)dx",ENWFX,
 "Back",START
 
 Lbl ENW
 Request "F",force
 Request "d",d
-Request "theta radians",th
+Request "theta rad",th
 work:=force*d*cos(th)
-Disp "W=F*d*cos(th)"
+Disp "W=F*d*cos ="
 Disp work
 Goto ENERGY
 
 Lbl ENK
-Menu "Kinetic",
-"K=.5*m*v^2",ENK1,
+Menu "Kinetic energy",
+"K=.5mv^2",ENK1,
 "solve v",ENK2,
 "Back",ENERGY
+
 Lbl ENK1
 Request "m",m
 Request "v",v
 ke:=.5*m*v^2
-Disp "K=.5*m*v^2"
+Disp "K=.5mv^2 ="
 Disp ke
 Goto ENERGY
+
 Lbl ENK2
 Request "K",ke
 Request "m",m
-Request "sign 1=+, -1=-",sgn
+Request "sign 1=+,-1=-",sgn
 v:=sgn*sqrt(2*ke/m)
-Disp "v=+/-sqrt(2K/m)"
+Disp "v=+/-sqrt(2K/m) ="
 Disp v
 Goto ENERGY
 
 Lbl ENG
 Request "m",m
-Request "y",y
+Request "y height",y
 pe:=m*g*y
-Disp "Ug=m*g*y"
+Disp "Ug=mgy ="
 Disp pe
 Goto ENERGY
 
@@ -530,42 +798,94 @@ Lbl ENS
 Request "k",k
 Request "x",x
 pe:=.5*k*x^2
-Disp "Us=.5*k*x^2"
+Disp "Us=.5kx^2 ="
 Disp pe
 Goto ENERGY
 
 Lbl ENP
 Menu "Power",
-"P=W/t",ENP1,
-"P=F*v*cos(th)",ENP2,
+"P=W/t avg",ENP1,
+"P=F*v*cos inst",ENP2,
+"P=dW/dt from W(t)",ENP3,
 "Back",ENERGY
+
 Lbl ENP1
 Request "W",work
 Request "t",t
 power:=work/t
-Disp "P=W/t"
-Disp power
-Goto ENERGY
-Lbl ENP2
-Request "F",force
-Request "v",v
-Request "theta radians",th
-power:=force*v*cos(th)
-Disp "P=F*v*cos(th)"
+Disp "P=W/t ="
 Disp power
 Goto ENERGY
 
-Lbl ENV
+Lbl ENP2
+Request "F",force
+Request "v",v
+Request "theta rad",th
+power:=force*v*cos(th)
+Disp "P=F*v*cos ="
+Disp power
+Goto ENERGY
+
+Lbl ENP3
+Request "W(u)",ft
+Request "t",t1
+tmp:=d(ft,u)
+power:=tmp|u=t1
+Disp "P=dW/dt ="
+Disp power
+Goto ENERGY
+
+Lbl ENWNET
+Disp "Wnet=Kf-Ki"
+Request "Ki",ki
+Request "Kf",kf
+work:=kf-ki
+Disp "Wnet ="
+Disp work
+Goto ENERGY
+
+Lbl ENCONS
 Disp "Kf+Uf=Ki+Ui+Wnc"
+Disp "solve for vf"
 Request "m",m
-Request "Ki",ke
-Request "Ui",pe
+Request "Ki",ki
+Request "Ui",ui
 Request "W nonconservative",work
-Request "Uf",y
-Request "sign 1=+, -1=-",sgn
-v:=sgn*sqrt(2*(ke+pe+work-y)/m)
-Disp "v=+/-sqrt(2(Eavail)/m)"
+Request "Uf",uf
+Request "sign 1=+,-1=-",sgn
+v:=sgn*sqrt(2*(ki+ui+work-uf)/m)
+Disp "vf=+/-sqrt(2*Eavail/m) ="
 Disp v
+Goto ENERGY
+
+Lbl ENROLL
+Disp "K_total=.5mv^2+.5Iw^2"
+Disp "rolling: v=r*w -> w=v/r"
+Request "m",m
+Request "v",v
+Request "r rolling",r
+Request "Know I? 1=yes",known
+If known=1 Then
+ Request "I",inertia
+Else
+ retv:=10
+ Goto GETI
+EndIf
+Lbl ENROLL_GO
+om:=v/r
+tmp:=.5*m*v^2+.5*inertia*om^2
+Disp "K_total ="
+Disp tmp
+Goto ENERGY
+
+Lbl ENWFX
+Disp "W=int F(u)du, u=x"
+Request "F(u)",fx
+Request "x start",x1
+Request "x end",x2
+work:=nInt(fx,u,x1,x2)
+Disp "W ="
+Disp work
 Goto ENERGY
 
 Lbl MOM
@@ -573,17 +893,20 @@ ClrIO
 Menu "Momentum/Systems",
 "p=m*v",MOMP,
 "impulse J",MOMJ,
-"vf from J",MOMV,
+"vf from impulse",MOMV,
 "center of mass",MOMCM,
-"1D elastic collision",MOMEL,
-"1D stick collision",MOMIN,
+"v_cm of system",MOMVCM,
+"1D elastic",MOMEL,
+"1D inelastic",MOMIN,
+"coef restitution",MOMER,
+"F=dp/dt",MOMFDP,
 "Back",START
 
 Lbl MOMP
 Request "m",m
 Request "v",v
 p:=m*v
-Disp "p=m*v"
+Disp "p=m*v ="
 Disp p
 Goto MOM
 
@@ -591,19 +914,31 @@ Lbl MOMJ
 Menu "Impulse",
 "J=Favg*dt",MOMJ1,
 "J=pf-pi",MOMJ2,
+"J=int F(t)dt",MOMJ3,
 "Back",MOM
+
 Lbl MOMJ1
 Request "Favg",force
 Request "dt",dt
 impulse:=force*dt
-Disp "J=Favg*dt"
+Disp "J=Favg*dt ="
 Disp impulse
 Goto MOM
+
 Lbl MOMJ2
 Request "pf",p1
 Request "pi",p0
 impulse:=p1-p0
-Disp "J=pf-pi"
+Disp "J=pf-pi ="
+Disp impulse
+Goto MOM
+
+Lbl MOMJ3
+Request "F(u)",ft
+Request "t start",t1
+Request "t end",t2
+impulse:=nInt(ft,u,t1,t2)
+Disp "J=int F(u)du ="
 Disp impulse
 Goto MOM
 
@@ -611,30 +946,70 @@ Lbl MOMV
 Disp "J=dp=m(vf-v0)"
 Request "m",m
 Request "v0",v0
-Request "Know J? 1 yes, 0 use Fdt",known
+Request "Know J? 1=yes",known
 If known=1 Then
  Request "J",impulse
 Else
- Request "Favg",force
- Request "dt",dt
- impulse:=force*dt
- Disp "J=Favg*dt"
- Disp impulse
+ Menu "J source",
+ "J=Favg*dt",MV_FT,
+ "J=int F(u)du",MV_INT,
+ "Back",MOM
 EndIf
+Lbl MOMV_GO
 v:=v0+impulse/m
-Disp "vf=v0+J/m"
+Disp "vf=v0+J/m ="
 Disp v
 Goto MOM
 
+Lbl MV_FT
+Request "Favg",force
+Request "dt",dt
+impulse:=force*dt
+Goto MOMV_GO
+
+Lbl MV_INT
+Request "F(u)",ft
+Request "t start",t1
+Request "t end",t2
+impulse:=nInt(ft,u,t1,t2)
+Goto MOMV_GO
+
 Lbl MOMCM
-Disp "Two-particle center:"
-Disp "xcm=(m1x1+m2x2)/(m1+m2)"
+Menu "Center of mass x",
+"2 particles",MCM2,
+"3 particles",MCM3,
+"Back",MOM
+
+Lbl MCM2
 Request "m1",m1
 Request "x1",x1
 Request "m2",m2
 Request "x2",x2
 vc:=(m1*x1+m2*x2)/(m1+m2)
-Disp "xcm="
+Disp "xcm=(m1x1+m2x2)/M ="
+Disp vc
+Goto MOM
+
+Lbl MCM3
+Request "m1",mm1
+Request "x1",xx1
+Request "m2",mm2
+Request "x2",xx2
+Request "m3",mm3
+Request "x3",xx3
+vc:=(mm1*xx1+mm2*xx2+mm3*xx3)/(mm1+mm2+mm3)
+Disp "xcm ="
+Disp vc
+Goto MOM
+
+Lbl MOMVCM
+Disp "vcm=(m1v1+m2v2)/M"
+Request "m1",m1
+Request "v1",v1
+Request "m2",m2
+Request "v2",v2
+vc:=(m1*v1+m2*v2)/(m1+m2)
+Disp "vcm ="
 Disp vc
 Goto MOM
 
@@ -646,403 +1021,535 @@ Request "m2",m2
 Request "v2i",v2
 p0:=((m1-m2)/(m1+m2))*v1+(2*m2/(m1+m2))*v2
 p1:=(2*m1/(m1+m2))*v1+((m2-m1)/(m1+m2))*v2
-Disp "v1f="
+Disp "v1f ="
 Disp p0
-Disp "v2f="
+Disp "v2f ="
 Disp p1
 Goto MOM
 
 Lbl MOMIN
-Disp "Perfectly inelastic:"
+Disp "Perfectly inelastic"
 Disp "vf=(m1v1+m2v2)/(m1+m2)"
 Request "m1",m1
 Request "v1i",v1
 Request "m2",m2
 Request "v2i",v2
 v:=(m1*v1+m2*v2)/(m1+m2)
-Disp "vf="
+Disp "vf ="
 Disp v
+Goto MOM
+
+Lbl MOMER
+Disp "e=(v2f-v1f)/(v1i-v2i)"
+Request "v1i",v1
+Request "v2i",v2
+Request "v1f",p0
+Request "v2f",p1
+tmp:=(p1-p0)/(v1-v2)
+Disp "e ="
+Disp tmp
+Goto MOM
+
+Lbl MOMFDP
+Disp "F=dp/dt, p(u) given"
+Request "p(u)",ft
+Request "t",t1
+tmp:=d(ft,u)
+force:=tmp|u=t1
+Disp "F ="
+Disp force
 Goto MOM
 
 Lbl ROT
 ClrIO
 Menu "Rotation/Circular",
 "moment of inertia I",ROTI,
-"torque",ROTTAU,
+"torque tau",ROTTAU,
 "angular accel alpha",ROTAL,
 "angular kinematics",ROTKIN,
 "circular motion",ROTCIR,
-"rot energy",ROTEN,
-"angular momentum",ROTL,
+"rotational K",ROTEN,
+"angular momentum L",ROTL,
+"conserve L (Ii*wi=If*wf)",ROTLC,
 "Back",START
 
 Lbl ROTI
 ClrIO
-Menu "Find I",
-"point mass mr^2",ROTI1,
-"ring/hoop MR^2",ROTI2,
+Menu "Find I (mass*length^2)",
+"point mass m*r^2",ROTI1,
+"hoop/ring M*R^2",ROTI2,
 "solid disk .5MR^2",ROTI3,
 "solid sphere .4MR^2",ROTI4,
-"rod center 1/12ML^2",ROTI5,
-"rod end 1/3ML^2",ROTI6,
-"parallel axis",ROTI7,
+"hollow sphere (2/3)MR^2",ROTI4B,
+"rod center (1/12)ML^2",ROTI5,
+"rod end (1/3)ML^2",ROTI6,
+"parallel axis Icm+Md^2",ROTI7,
 "Back",ROT
+
 Lbl ROTI1
 Request "m",m
 Request "r",r
 inertia:=m*r^2
-Disp "I=m*r^2"
+Disp "I=m*r^2 ="
 Disp inertia
 Goto ROT
+
 Lbl ROTI2
 Request "M",massb
 Request "R",radb
 inertia:=massb*radb^2
-Disp "I=M*R^2"
+Disp "I=M*R^2 ="
 Disp inertia
 Goto ROT
+
 Lbl ROTI3
 Request "M",massb
 Request "R",radb
 inertia:=.5*massb*radb^2
-Disp "I=.5*M*R^2"
+Disp "I=.5MR^2 ="
 Disp inertia
 Goto ROT
+
 Lbl ROTI4
 Request "M",massb
 Request "R",radb
 inertia:=(2/5)*massb*radb^2
-Disp "I=(2/5)M R^2"
+Disp "I=(2/5)MR^2 ="
 Disp inertia
 Goto ROT
+
+Lbl ROTI4B
+Request "M",massb
+Request "R",radb
+inertia:=(2/3)*massb*radb^2
+Disp "I=(2/3)MR^2 ="
+Disp inertia
+Goto ROT
+
 Lbl ROTI5
 Request "M",massb
 Request "L",length
 inertia:=(1/12)*massb*length^2
-Disp "I=(1/12)M L^2"
+Disp "I=(1/12)ML^2 ="
 Disp inertia
 Goto ROT
+
 Lbl ROTI6
 Request "M",massb
 Request "L",length
 inertia:=(1/3)*massb*length^2
-Disp "I=(1/3)M L^2"
+Disp "I=(1/3)ML^2 ="
 Disp inertia
 Goto ROT
+
 Lbl ROTI7
 Request "Icm",icm
 Request "M",massb
-Request "d",d
+Request "d shift",d
 inertia:=icm+massb*d^2
-Disp "I=Icm+M*d^2"
+Disp "I=Icm+Md^2 ="
 Disp inertia
 Goto ROT
 
 Lbl ROTTAU
-Menu "Torque",
+Menu "Torque tau",
 "tau=rFsin(th)",ROTTAU1,
 "tau=I*alpha",ROTTAU2,
+"tau=dL/dt",ROTTAU3,
 "Back",ROT
+
 Lbl ROTTAU1
 Request "r",r
 Request "F",force
-Request "theta radians",th
+Request "theta rad",th
 tau:=r*force*sin(th)
-Disp "tau=rFsin(th)"
+Disp "tau=rFsin ="
 Disp tau
 Goto ROT
+
 Lbl ROTTAU2
-Request "Know I? 1 yes, 0 choose shape",known
+Request "Know I? 1=yes",known
 If known=1 Then
  Request "I",inertia
 Else
- Disp "Need I first."
- Menu "I source",
- "point mr^2",GTI_P_TAU,
- "disk .5MR^2",GTI_D_TAU,
- "rod center",GTI_R_TAU,
- "given",GTI_G_TAU,
- "Back",ROT
+ retv:=11
+ Goto GETI
 EndIf
 Lbl ROTTAU_GO
 Request "alpha",al
 tau:=inertia*al
-Disp "tau=I*alpha"
+Disp "tau=I*alpha ="
 Disp tau
 Goto ROT
-Lbl GTI_P_TAU
-Request "m",m
-Request "r",r
-inertia:=m*r^2
-Goto ROTTAU_GO
-Lbl GTI_D_TAU
-Request "M",massb
-Request "R",radb
-inertia:=.5*massb*radb^2
-Goto ROTTAU_GO
-Lbl GTI_R_TAU
-Request "M",massb
-Request "L",length
-inertia:=(1/12)*massb*length^2
-Goto ROTTAU_GO
-Lbl GTI_G_TAU
-Request "I",inertia
-Goto ROTTAU_GO
+
+Lbl ROTTAU3
+Disp "tau=dL/dt, L(u) given"
+Request "L(u)",ft
+Request "t",t1
+tmp:=d(ft,u)
+tau:=tmp|u=t1
+Disp "tau ="
+Disp tau
+Goto ROT
 
 Lbl ROTAL
 Menu "Find alpha",
 "alpha=tau/I",ROTAL1,
-"alpha=(omega-omega0)/t",ROTAL2,
+"alpha=(w-w0)/t",ROTAL2,
+"alpha from dw/dt",ROTAL3,
 "Back",ROT
+
 Lbl ROTAL1
 Request "tau",tau
-Request "Know I? 1 yes, 0 choose shape",known
+Request "Know I? 1=yes",known
 If known=1 Then
  Request "I",inertia
 Else
- Disp "Need I first."
- Menu "I source",
- "point mr^2",GTI_P_AL,
- "disk .5MR^2",GTI_D_AL,
- "rod center",GTI_R_AL,
- "given",GTI_G_AL,
- "Back",ROT
+ retv:=12
+ Goto GETI
 EndIf
 Lbl ROTAL_GO
 al:=tau/inertia
-Disp "alpha=tau/I"
+Disp "alpha=tau/I ="
 Disp al
 Goto ROT
-Lbl GTI_P_AL
-Request "m",m
-Request "r",r
-inertia:=m*r^2
-Goto ROTAL_GO
-Lbl GTI_D_AL
-Request "M",massb
-Request "R",radb
-inertia:=.5*massb*radb^2
-Goto ROTAL_GO
-Lbl GTI_R_AL
-Request "M",massb
-Request "L",length
-inertia:=(1/12)*massb*length^2
-Goto ROTAL_GO
-Lbl GTI_G_AL
-Request "I",inertia
-Goto ROTAL_GO
+
 Lbl ROTAL2
 Request "omega",om
 Request "omega0",om0
 Request "t",t
 al:=(om-om0)/t
-Disp "alpha=(omega-omega0)/t"
+Disp "alpha=(w-w0)/t ="
+Disp al
+Goto ROT
+
+Lbl ROTAL3
+Request "w(u)",ft
+Request "t",t1
+tmp:=d(ft,u)
+al:=tmp|u=t1
+Disp "alpha ="
 Disp al
 Goto ROT
 
 Lbl ROTKIN
 Menu "Angular kinematics",
-"omega=omega0+alpha*t",ROTK1,
-"theta=theta0+w0t+.5at^2",ROTK2,
-"omega^2=omega0^2+2alpha*dth",ROTK3,
+"w=w0+alpha*t",ROTK1,
+"th=th0+w0*t+.5a*t^2",ROTK2,
+"w^2=w0^2+2a*dth",ROTK3,
+"dth=.5(w+w0)*t",ROTK4,
 "Back",ROT
+
 Lbl ROTK1
 Request "omega0",om0
 Request "alpha",al
 Request "t",t
 om:=om0+al*t
-Disp "omega=omega0+alpha*t"
+Disp "omega=w0+alpha*t ="
 Disp om
 Goto ROT
+
 Lbl ROTK2
 Request "theta0",theta0
 Request "omega0",om0
 Request "alpha",al
 Request "t",t
 theta:=theta0+om0*t+.5*al*t^2
-Disp "theta=theta0+w0t+.5alpha t^2"
+Disp "theta ="
 Disp theta
 Goto ROT
+
 Lbl ROTK3
 Request "omega0",om0
 Request "alpha",al
 Request "theta0",theta0
 Request "theta",theta
-Request "sign 1=+, -1=-",sgn
+Request "sign 1=+,-1=-",sgn
 om:=sgn*sqrt(om0^2+2*al*(theta-theta0))
-Disp "omega=+/-sqrt(w0^2+2alpha dtheta)"
+Disp "omega ="
 Disp om
+Goto ROT
+
+Lbl ROTK4
+Request "omega",om
+Request "omega0",om0
+Request "t",t
+theta:=.5*(om+om0)*t
+Disp "dtheta=.5(w+w0)t ="
+Disp theta
 Goto ROT
 
 Lbl ROTCIR
 Menu "Circular motion",
 "v=r*omega",ROTC1,
+"a_t=r*alpha",ROTC1B,
 "a_c=v^2/r",ROTC2,
-"F_c=m v^2/r",ROTC3,
+"a_c=omega^2*r",ROTC2B,
+"F_c=m*v^2/r",ROTC3,
 "T=2pi/omega",ROTC4,
 "Back",ROT
+
 Lbl ROTC1
 Request "r",r
 Request "omega",om
 v:=r*om
-Disp "v=r*omega"
+Disp "v=r*omega ="
 Disp v
 Goto ROT
+
+Lbl ROTC1B
+Request "r",r
+Request "alpha",al
+at:=r*al
+Disp "a_t=r*alpha ="
+Disp at
+Goto ROT
+
 Lbl ROTC2
 Request "v",v
 Request "r",r
 a:=v^2/r
-Disp "a_c=v^2/r"
+Disp "a_c=v^2/r ="
 Disp a
 Goto ROT
+
+Lbl ROTC2B
+Request "omega",om
+Request "r",r
+a:=om^2*r
+Disp "a_c=w^2*r ="
+Disp a
+Goto ROT
+
 Lbl ROTC3
 Request "m",m
 Request "v",v
 Request "r",r
 force:=m*v^2/r
-Disp "F_c=m v^2/r"
+Disp "F_c=mv^2/r ="
 Disp force
 Goto ROT
+
 Lbl ROTC4
 Request "omega",om
-t:=2*acos(-1)/om
-Disp "T=2pi/omega"
+t:=2*pp/om
+Disp "T=2pi/omega ="
 Disp t
 Goto ROT
 
 Lbl ROTEN
-Request "Know I? 1 yes, 0 choose shape",known
+Request "Know I? 1=yes",known
 If known=1 Then
  Request "I",inertia
 Else
- Disp "Need I first."
- Menu "I source",
- "point mr^2",GTI_P_EN,
- "disk .5MR^2",GTI_D_EN,
- "rod center",GTI_R_EN,
- "given",GTI_G_EN,
- "Back",ROT
+ retv:=13
+ Goto GETI
 EndIf
 Lbl ROTEN_GO
 Request "omega",om
 ke:=.5*inertia*om^2
-Disp "Krot=.5*I*omega^2"
+Disp "Krot=.5*I*w^2 ="
 Disp ke
 Goto ROT
-Lbl GTI_P_EN
-Request "m",m
-Request "r",r
-inertia:=m*r^2
-Goto ROTEN_GO
-Lbl GTI_D_EN
-Request "M",massb
-Request "R",radb
-inertia:=.5*massb*radb^2
-Goto ROTEN_GO
-Lbl GTI_R_EN
-Request "M",massb
-Request "L",length
-inertia:=(1/12)*massb*length^2
-Goto ROTEN_GO
-Lbl GTI_G_EN
-Request "I",inertia
-Goto ROTEN_GO
 
 Lbl ROTL
-Request "I",inertia
+Menu "Angular momentum L",
+"L=I*omega",ROTL1,
+"L=m*v*r (point)",ROTL2,
+"L=m*v*r*sin(th)",ROTL3,
+"Back",ROT
+
+Lbl ROTL1
+Request "Know I? 1=yes",known
+If known=1 Then
+ Request "I",inertia
+Else
+ retv:=14
+ Goto GETI
+EndIf
+Lbl ROTL1_GO
 Request "omega",om
 p:=inertia*om
-Disp "Angular momentum L=I*omega"
+Disp "L=I*omega ="
 Disp p
+Goto ROT
+
+Lbl ROTL2
+Request "m",m
+Request "v",v
+Request "r",r
+p:=m*v*r
+Disp "L=mvr ="
+Disp p
+Goto ROT
+
+Lbl ROTL3
+Request "m",m
+Request "v",v
+Request "r",r
+Request "theta rad",th
+p:=m*v*r*sin(th)
+Disp "L=mvr*sin ="
+Disp p
+Goto ROT
+
+Lbl ROTLC
+Disp "Ii*wi=If*wf"
+Request "Ii",icm
+Request "wi",om0
+Request "If",inertia
+om:=icm*om0/inertia
+Disp "wf=Ii*wi/If ="
+Disp om
 Goto ROT
 
 Lbl OSC
 ClrIO
-Menu "Oscillations",
-"spring period",OSCS,
-"pendulum period",OSCP,
-"omega from period",OSCOW,
-"SHM x(t)",OSCX,
-"SHM vmax",OSCV,
-"SHM energy",OSCE,
+Menu "Oscillations/SHM",
+"period spring",OSCS,
+"period pendulum",OSCP,
+"physical pendulum",OSCPP,
+"omega from k,m",OSCWKM,
+"omega from T or f",OSCOW,
+"x(t)",OSCX,
+"v(t)",OSCVT,
+"a(t)",OSCAT,
+"vmax, amax",OSCVA,
+"SHM total energy",OSCE,
 "Back",START
 
 Lbl OSCS
 Request "m",m
 Request "k",k
-t:=2*acos(-1)*sqrt(m/k)
-Disp "T=2pi sqrt(m/k)"
+t:=2*pp*sqrt(m/k)
+Disp "T=2pi*sqrt(m/k) ="
 Disp t
 Goto OSC
 
 Lbl OSCP
-Request "L",length
-t:=2*acos(-1)*sqrt(length/g)
-Disp "T=2pi sqrt(L/g)"
+Request "L pendulum length",length
+t:=2*pp*sqrt(length/g)
+Disp "T=2pi*sqrt(L/g) ="
 Disp t
 Goto OSC
 
+Lbl OSCPP
+Disp "T=2pi*sqrt(I/(m*g*d))"
+Disp "d = pivot to cm"
+Request "I about pivot",inertia
+Request "m",m
+Request "d",d
+t:=2*pp*sqrt(inertia/(m*g*d))
+Disp "T ="
+Disp t
+Goto OSC
+
+Lbl OSCWKM
+Request "k",k
+Request "m",m
+om:=sqrt(k/m)
+Disp "omega=sqrt(k/m) ="
+Disp om
+Goto OSC
+
 Lbl OSCOW
+Menu "omega from",
+"T period",OW1,
+"f frequency",OW2,
+"Back",OSC
+
+Lbl OW1
 Request "T",t
-om:=2*acos(-1)/t
-Disp "omega=2pi/T"
+om:=2*pp/t
+Disp "omega=2pi/T ="
+Disp om
+Goto OSC
+
+Lbl OW2
+Request "f",frq
+om:=2*pp*frq
+Disp "omega=2pi*f ="
 Disp om
 Goto OSC
 
 Lbl OSCX
-Disp "x=amp cos(omega*t+phi)"
-Request "amp",amp
+Disp "x=A*cos(w*t+phi)"
+Request "A amp",amp
 Request "omega",om
-Request "time t",t
+Request "t",t
 Request "phi",phi
 x:=amp*cos(om*t+phi)
-Disp "x="
+Disp "x ="
 Disp x
 Goto OSC
 
-Lbl OSCV
-Request "amp",amp
+Lbl OSCVT
+Disp "v=-A*w*sin(w*t+phi)"
+Request "A",amp
 Request "omega",om
-v:=amp*om
-Disp "vmax=amp*omega"
+Request "t",t
+Request "phi",phi
+v:=-amp*om*sin(om*t+phi)
+Disp "v ="
 Disp v
+Goto OSC
+
+Lbl OSCAT
+Disp "a=-A*w^2*cos(w*t+phi)"
+Request "A",amp
+Request "omega",om
+Request "t",t
+Request "phi",phi
+a:=-amp*om^2*cos(om*t+phi)
+Disp "a ="
+Disp a
+Goto OSC
+
+Lbl OSCVA
+Request "A",amp
+Request "omega",om
+vmax:=amp*om
+amax:=amp*om^2
+Disp "vmax=A*w ="
+Disp vmax
+Disp "amax=A*w^2 ="
+Disp amax
 Goto OSC
 
 Lbl OSCE
 Request "k",k
-Request "amp",amp
+Request "A",amp
 pe:=.5*k*amp^2
-Disp "E=.5*k*amp^2"
+Disp "E=.5*k*A^2 ="
 Disp pe
 Goto OSC
 
 Lbl GRAV
 ClrIO
-Menu "Gravitation",
-"force GmM/r^2",GRF,
+Menu "Gravitation/Orbits",
+"force F=GmM/r^2",GRF,
 "field g=GM/r^2",GRG,
-"potential U",GRU,
+"potential U=-GMm/r",GRU,
 "orbit speed",GRV,
-"period orbit",GRT,
+"orbit period (Kepler)",GRT,
 "escape speed",GRE,
+"total orbit energy",GREO,
 "Back",START
 
 Lbl GRF
 Request "m1",m
 Request "m2",massb
 Request "r",r
-gravc:=6.674*10^(-11)
 fg:=gravc*m*massb/r^2
-Disp "F=Gm1m2/r^2"
+Disp "F=G*m1*m2/r^2 ="
 Disp fg
 Goto GRAV
 
 Lbl GRG
 Request "M",massb
 Request "r",r
-gravc:=6.674*10^(-11)
 a:=gravc*massb/r^2
-Disp "g=GM/r^2"
+Disp "g=GM/r^2 ="
 Disp a
 Goto GRAV
 
@@ -1050,63 +1557,73 @@ Lbl GRU
 Request "m",m
 Request "M",massb
 Request "r",r
-gravc:=6.674*10^(-11)
 ug:=-gravc*m*massb/r
-Disp "U=-GMm/r"
+Disp "U=-GMm/r ="
 Disp ug
 Goto GRAV
 
 Lbl GRV
 Request "M central",massb
 Request "r",r
-gravc:=6.674*10^(-11)
 v:=sqrt(gravc*massb/r)
-Disp "v_orbit=sqrt(GM/r)"
+Disp "v_orbit=sqrt(GM/r) ="
 Disp v
 Goto GRAV
 
 Lbl GRT
 Request "M central",massb
 Request "r",r
-gravc:=6.674*10^(-11)
-t:=2*acos(-1)*sqrt(r^3/(gravc*massb))
-Disp "T=2pi sqrt(r^3/GM)"
+t:=2*pp*sqrt(r^3/(gravc*massb))
+Disp "T=2pi*sqrt(r^3/GM) ="
 Disp t
 Goto GRAV
 
 Lbl GRE
 Request "M central",massb
 Request "r",r
-gravc:=6.674*10^(-11)
 vesc:=sqrt(2*gravc*massb/r)
-Disp "vesc=sqrt(2GM/r)"
+Disp "vesc=sqrt(2GM/r) ="
 Disp vesc
 Goto GRAV
 
-Lbl TIMEF
+Lbl GREO
+Disp "Bound orbit"
+Disp "E=-GMm/(2r)"
+Request "m orbit",m
+Request "M central",massb
+Request "r",r
+etot:=-gravc*massb*m/(2*r)
+Disp "E_total ="
+Disp etot
+Goto GRAV
+
+Lbl CALC
 ClrIO
-Disp "For function prompts,"
-Disp "use variable u."
-Menu "Time/function tools",
-"J from F(u)",TFJ,
-"vf from F(u)",TFV,
-"W from F(x)",TFW,
-"W from F(u),v(u)",TFWV,
-"delta v from a(u)",TFDV,
+Disp "Use u for function var"
+Menu "Calculus tools",
+"int F(u)du as J",CAJ,
+"int F(u)du -> vf",CAV,
+"int F(x)dx as W",CAW,
+"int F(t)v(t)dt as W",CAWV,
+"int a(u)du -> dv",CADV,
+"int v(u)du -> dx",CADX,
+"d/du of f(u) at t",CAD,
+"U(x) from F(x)",CAUFX,
+"F(x) from U(x)",CAFUX,
 "Back",START
 
-Lbl TFJ
-Disp "J=integral F(u) du"
+Lbl CAJ
+Disp "J=int F(u) du"
 Request "F(u)",ft
 Request "u start",t1
 Request "u end",t2
 impulse:=nInt(ft,u,t1,t2)
-Disp "J=nInt(F(u),u,t1,t2)"
+Disp "J ="
 Disp impulse
-Goto TIMEF
+Goto CALC
 
-Lbl TFV
-Disp "vf=v0+(1/m)integral F(u)du"
+Lbl CAV
+Disp "vf=v0+(1/m)int F(u)du"
 Request "m",m
 Request "v0",v0
 Request "F(u)",ft
@@ -1114,50 +1631,285 @@ Request "u start",t1
 Request "u end",t2
 impulse:=nInt(ft,u,t1,t2)
 v:=v0+impulse/m
-Disp "J="
+Disp "J ="
 Disp impulse
-Disp "vf=v0+J/m"
+Disp "vf ="
 Disp v
-Goto TIMEF
+Goto CALC
 
-Lbl TFW
-Disp "W=integral F(u) du"
-Disp "Here u is position x."
+Lbl CAW
+Disp "W=int F(u)du, u=x"
 Request "F(u)",fx
 Request "x start",x1
 Request "x end",x2
 work:=nInt(fx,u,x1,x2)
-Disp "W=nInt(F(u),u,x1,x2)"
+Disp "W ="
 Disp work
-Goto TIMEF
+Goto CALC
 
-Lbl TFWV
-Disp "W=integral F(t)*v(t) dt"
-Disp "Enter both using u."
+Lbl CAWV
+Disp "W=int F(u)*v(u)du"
 Request "F(u)",ft
 Request "v(u)",vt
 Request "t start",t1
 Request "t end",t2
 work:=nInt(ft*vt,u,t1,t2)
-Disp "W=nInt(F(u)v(u),u,t1,t2)"
+Disp "W ="
 Disp work
-Disp "Pavg=W/(t2-t1)"
-Disp work/(t2-t1)
-Goto TIMEF
+power:=work/(t2-t1)
+Disp "Pavg ="
+Disp power
+Goto CALC
 
-Lbl TFDV
-Disp "Delta v=integral a(u)du"
+Lbl CADV
+Disp "dv=int a(u)du"
 Request "v0",v0
 Request "a(u)",ft
-Request "t start",t1
-Request "t end",t2
+Request "u start",t1
+Request "u end",t2
 tmp:=nInt(ft,u,t1,t2)
 v:=v0+tmp
-Disp "Delta v="
+Disp "dv ="
 Disp tmp
-Disp "vf=v0+Delta v"
+Disp "vf ="
 Disp v
-Goto TIMEF
+Goto CALC
+
+Lbl CADX
+Disp "dx=int v(u)du"
+Request "x0",x0
+Request "v(u)",vt
+Request "u start",t1
+Request "u end",t2
+tmp:=nInt(vt,u,t1,t2)
+x:=x0+tmp
+Disp "dx ="
+Disp tmp
+Disp "xf ="
+Disp x
+Goto CALC
+
+Lbl CAD
+Disp "d/du f(u) at u=t"
+Request "f(u)",ft
+Request "u value t",t1
+tmp:=d(ft,u)
+tmp:=tmp|u=t1
+Disp "derivative ="
+Disp tmp
+Goto CALC
+
+Lbl CAUFX
+Disp "U(x)=-int F(x')dx'"
+Disp "from ref x0 to x"
+Request "F(u)",fx
+Request "x0 ref",x1
+Request "x",x2
+tmp:=-nInt(fx,u,x1,x2)
+Disp "U ="
+Disp tmp
+Goto CALC
+
+Lbl CAFUX
+Disp "F=-dU/dx at x=t"
+Request "U(u)",fx
+Request "x value t",t1
+tmp:=-d(fx,u)
+tmp:=tmp|u=t1
+Disp "F ="
+Disp tmp
+Goto CALC
+
+Lbl GETA
+ClrIO
+Disp "Need acceleration"
+Menu "Find a from",
+"Fnet=m*a",GA_F,
+"incline",GA_I,
+"a_c=v^2/r",GA_C,
+"a_c=omega^2*r",GA_O,
+"a_t=r*alpha",GA_T,
+"a from dv/dt",GA_D,
+"given directly",GA_G,
+"Back",GA_BACK
+
+Lbl GA_F
+Request "Fnet",force
+Request "m",m
+a:=force/m
+Disp "a=Fnet/m ="
+Disp a
+Goto GA_RET
+
+Lbl GA_I
+Request "theta rad",th
+Request "mu",mu
+a:=g*(sin(th)-mu*cos(th))
+Disp "a=g(sin-mu*cos) ="
+Disp a
+Goto GA_RET
+
+Lbl GA_C
+Request "v",v
+Request "r",r
+a:=v^2/r
+Disp "a_c=v^2/r ="
+Disp a
+Goto GA_RET
+
+Lbl GA_O
+Request "omega",om
+Request "r",r
+a:=om^2*r
+Disp "a_c=w^2*r ="
+Disp a
+Goto GA_RET
+
+Lbl GA_T
+Request "r",r
+Request "alpha",al
+a:=r*al
+Disp "a_t=r*alpha ="
+Disp a
+Goto GA_RET
+
+Lbl GA_D
+Request "a(u)",ft
+Request "t",t1
+a:=ft|u=t1
+Disp "a(t) ="
+Disp a
+Goto GA_RET
+
+Lbl GA_G
+Request "a",a
+Goto GA_RET
+
+Lbl GA_BACK
+Goto KIN
+
+Lbl GA_RET
+If retv=1 Then
+ Goto KINV1_GO
+EndIf
+If retv=2 Then
+ Goto KINV2_GO
+EndIf
+If retv=3 Then
+ Goto KINX1_GO
+EndIf
+If retv=5 Then
+ Goto KINT1_GO
+EndIf
+If retv=6 Then
+ Goto KINT2_GO
+EndIf
+Goto KIN
+
+Lbl GETI
+ClrIO
+Disp "Need moment of inertia"
+Menu "I source",
+"point m*r^2",GI_P,
+"hoop M*R^2",GI_H,
+"disk .5MR^2",GI_D,
+"solid sphere (2/5)MR^2",GI_SS,
+"hollow sphere (2/3)MR^2",GI_HS,
+"rod center 1/12 ML^2",GI_RC,
+"rod end 1/3 ML^2",GI_RE,
+"parallel axis",GI_PA,
+"given directly",GI_G,
+"Back",GI_BACK
+
+Lbl GI_P
+Request "m",m
+Request "r",r
+inertia:=m*r^2
+Disp "I=mr^2 ="
+Disp inertia
+Goto GI_RET
+
+Lbl GI_H
+Request "M",massb
+Request "R",radb
+inertia:=massb*radb^2
+Disp "I=MR^2 ="
+Disp inertia
+Goto GI_RET
+
+Lbl GI_D
+Request "M",massb
+Request "R",radb
+inertia:=.5*massb*radb^2
+Disp "I=.5MR^2 ="
+Disp inertia
+Goto GI_RET
+
+Lbl GI_SS
+Request "M",massb
+Request "R",radb
+inertia:=(2/5)*massb*radb^2
+Disp "I=(2/5)MR^2 ="
+Disp inertia
+Goto GI_RET
+
+Lbl GI_HS
+Request "M",massb
+Request "R",radb
+inertia:=(2/3)*massb*radb^2
+Disp "I=(2/3)MR^2 ="
+Disp inertia
+Goto GI_RET
+
+Lbl GI_RC
+Request "M",massb
+Request "L",length
+inertia:=(1/12)*massb*length^2
+Disp "I=(1/12)ML^2 ="
+Disp inertia
+Goto GI_RET
+
+Lbl GI_RE
+Request "M",massb
+Request "L",length
+inertia:=(1/3)*massb*length^2
+Disp "I=(1/3)ML^2 ="
+Disp inertia
+Goto GI_RET
+
+Lbl GI_PA
+Request "Icm",icm
+Request "M",massb
+Request "d shift",d
+inertia:=icm+massb*d^2
+Disp "I=Icm+Md^2 ="
+Disp inertia
+Goto GI_RET
+
+Lbl GI_G
+Request "I",inertia
+Goto GI_RET
+
+Lbl GI_BACK
+Goto ROT
+
+Lbl GI_RET
+If retv=10 Then
+ Goto ENROLL_GO
+EndIf
+If retv=11 Then
+ Goto ROTTAU_GO
+EndIf
+If retv=12 Then
+ Goto ROTAL_GO
+EndIf
+If retv=13 Then
+ Goto ROTEN_GO
+EndIf
+If retv=14 Then
+ Goto ROTL1_GO
+EndIf
+Goto ROT
 
 Lbl DONE
 ClrIO
